@@ -1,0 +1,142 @@
+openapi: 3.0.0
+info:
+  title: URL Shortener API
+  description: API for creating and managing short URLs and their analytics.
+  version: 1.0.0
+
+paths:
+  /api/v1/urls:
+    post:
+      summary: Create a new short URL
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                original_url:
+                  type: string
+                  format: url
+                  description: The original long URL to be shortened.
+              required:
+                - original_url
+      responses:
+        '201':
+          description: Short URL created successfully.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/URL'
+        '400':
+          description: Invalid input, e.g., malformed URL.
+
+  /api/v1/urls/{short_code}:
+    get:
+      summary: Get details for a specific short URL
+      parameters:
+        - name: short_code
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: URL details retrieved successfully.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/URL'
+        '404':
+          description: Short URL not found.
+
+  /{short_code}:
+    get:
+      summary: Redirect to the original URL
+      parameters:
+        - name: short_code
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '307':
+          description: Temporary Redirect to the original URL.
+          headers:
+            Location:
+              schema:
+                type: string
+                format: url
+        '404':
+          description: Short URL not found.
+
+  /api/v1/analytics/dashboard:
+    get:
+      summary: Get aggregated analytics for the dashboard
+      responses:
+        '200':
+          description: Dashboard analytics retrieved successfully.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  daily_clicks:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        date:
+                          type: string
+                          format: date
+                        count:
+                          type: integer
+                  weekly_clicks:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        week:
+                          type: string
+                        count:
+                          type: integer
+                  top_links:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/URL'
+
+components:
+  schemas:
+    URL:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        short_code:
+          type: string
+        original_url:
+          type: string
+          format: url
+        created_at:
+          type: string
+          format: date-time
+        clicks:
+          type: integer
+          description: Total number of clicks for this URL.
+    Click:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        url_id:
+          type: string
+          format: uuid
+        timestamp:
+          type: string
+          format: date-time
+        referrer:
+          type: string
+        device_info:
+          type: string
